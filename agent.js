@@ -183,12 +183,15 @@ ${listing}`);
   async write(idea, themes, receipts) {
     const ids = themes.flatMap((t) => t.receipts);
     const listing = receipts.filter((r) => ids.includes(r.id))
-      .map((r) => `${r.id}: ${r.pain} | who: ${r.who} | workaround: ${r.workaround || "none"} | "${r.quote}"`).join("\n");
+      .map((r) => `${r.id}${r.seller ? " (seller)" : ""}: ${r.pain} | who: ${r.who} | workaround: ${r.workaround || "none"} | "${r.quote}"`).join("\n");
     const out = await this.llm(`Founder's market: "${idea}". The founder reviewed and KEPT these themes:
 ${themes.map((t) => `- ${t.title}: ${t.summary}`).join("\n")}
 Receipts (verified quotes):
 ${listing}
 Write for the founder. Every brief sentence must cite receipt ids it relies on. Do not state anything the receipts do not support.
+Match the strength of each claim to the quotes: write "often" or "frequently" only when several receipts show it, and never cite
+a quote that says the problem is rare as evidence that it is common. Receipts marked (seller) come from people selling a fix;
+do not rest a sentence on them alone. Put receipt ids only in "cites", not in the sentence text.
 Return JSON: {"brief":[{"text":"one sentence","cites":["r1"]}] (4-8 sentences),
  "interview":[6-8 open questions about past behaviour, in the style of The Mom Test, no leading questions, no pitching],
  "where":[3-5 places these people discuss it, each with the receipt id that shows it, e.g. "Hacker News threads on X (r3)"]}`);
