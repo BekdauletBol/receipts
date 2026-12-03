@@ -75,7 +75,7 @@ $("demo").onclick = async () => {
 
 function struckCount() { return Object.values(run.struck || {}).filter(Boolean).length; }
 
-function syncUsage() { if (agent) { run.calls = agent.calls; run.tokens = agent.tokens; } }
+function syncUsage() { if (agent) { run.calls = agent.calls; run.tokens = agent.tokens; run.model = [...agent.modelsUsed].join(" + "); } }
 
 function receiptById(id) { return run.receipts.find((r) => r.id === id); }
 
