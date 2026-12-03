@@ -70,6 +70,8 @@ Return JSON: {"audience": "who has this problem, one line",
     const docs = new Map();
     for (const found of await Promise.all(jobs)) {
       for (const d of found) {
+        // Posts that moderators killed are mostly spam; leave them out.
+        if (d.title === "[dead]" || d.text.startsWith("[dead]")) continue;
         if (d.text.length >= 80 && !docs.has(d.url)) docs.set(d.url, { ...d, text: d.text.slice(0, DOC_CHARS) });
       }
     }
@@ -135,7 +137,7 @@ ${listing}`);
     const { kept, dropped } = verifyPains(all, byId);
     const receipts = kept.map((p, i) => ({
       ...p, id: `r${i + 1}`, url: byId[p.doc].url, source: byId[p.doc].source, date: byId[p.doc].date,
-      seller: sellerVoice(byId[p.doc].title),
+      seller: sellerVoice(byId[p.doc].title, `${p.quote}\n${byId[p.doc].text.slice(0, 400)}`),
     }));
     return { receipts, dropped };
   }
