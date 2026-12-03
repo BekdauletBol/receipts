@@ -60,38 +60,53 @@ Return JSON: {"audience": "who has this problem, one line",
 
   async fetchSources(queries, sites, months = 24) {
     const since = Math.floor(Date.now() / 1000) - months * 30 * 86400;
-    const docs = new Map();
-    const add = (d) => {
-      if (d.text.length >= 80 && !docs.has(d.url)) docs.set(d.url, { ...d, text: d.text.slice(0, DOC_CHARS) });
-    };
+    const jobs = [];
     for (const q of queries) {
       for (const tags of ["comment", "story"]) {
-        const u = `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(q)}&tags=${tags}` +
-          `&numericFilters=created_at_i>${since}&hitsPerPage=12`;
-        try {
-          const data = await (await fetch(u)).json();
-          for (const h of data.hits || []) {
-            const text = stripHtml(h.comment_text || [h.title, h.story_text].filter(Boolean).join("\n"));
-            add({ source: "Hacker News", url: `https://news.ycombinator.com/item?id=${h.objectID}`,
-              title: h.story_title || h.title || "", text, date: h.created_at?.slice(0, 10) || "" });
-          }
-        } catch (e) { this.log(`Hacker News search failed for "${q}": ${e.message}`); }
+        jobs.push(this.hn(q, tags, since));
       }
-      for (const site of sites) {
-        const u = `https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${encodeURIComponent(q)}` +
-          `&site=${site}&filter=withbody&pagesize=6&fromdate=${since}`;
-        try {
-          const data = await (await fetch(u)).json();
-          for (const it of data.items || []) {
-            add({ source: `Stack Exchange (${site})`, url: it.link, title: stripHtml(it.title),
-              text: `${stripHtml(it.title)}\n${stripHtml(it.body)}`,
-              date: new Date(it.creation_date * 1000).toISOString().slice(0, 10) });
-          }
-        } catch (e) { this.log(`Stack Exchange search failed for "${q}" on ${site}: ${e.message}`); }
-      }
-      this.log(`"${q}": ${docs.size} sources so far`);
+      for (const site of sites) jobs.push(this.stackExchange(q, site, since));
     }
+    const docs = new Map();
+    for (const found of await Promise.all(jobs)) {
+      for (const d of found) {
+        if (d.text.length >= 80 && !docs.has(d.url)) docs.set(d.url, { ...d, text: d.text.slice(0, DOC_CHARS) });
+      }
+    }
+    this.log(`${docs.size} distinct public posts found`);
     return [...docs.values()].slice(0, MAX_DOCS).map((d, i) => ({ ...d, id: `d${i + 1}` }));
+  }
+
+  async hn(q, tags, since) {
+    const u = `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(q)}&tags=${tags}` +
+      `&numericFilters=created_at_i>${since}&hitsPerPage=12`;
+    try {
+      const data = await (await fetch(u)).json();
+      return (data.hits || []).map((h) => ({
+        source: "Hacker News", url: `https://news.ycombinator.com/item?id=${h.objectID}`,
+        title: h.story_title || h.title || "", date: h.created_at?.slice(0, 10) || "",
+        text: stripHtml(h.comment_text || [h.title, h.story_text].filter(Boolean).join("\n")),
+      }));
+    } catch (e) {
+      this.log(`Hacker News search failed for "${q}": ${e.message}`);
+      return [];
+    }
+  }
+
+  async stackExchange(q, site, since) {
+    const u = `https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&q=${encodeURIComponent(q)}` +
+      `&site=${site}&filter=withbody&pagesize=6&fromdate=${since}`;
+    try {
+      const data = await (await fetch(u)).json();
+      return (data.items || []).map((it) => ({
+        source: `Stack Exchange (${site})`, url: it.link, title: stripHtml(it.title),
+        text: `${stripHtml(it.title)}\n${stripHtml(it.body)}`,
+        date: new Date(it.creation_date * 1000).toISOString().slice(0, 10),
+      }));
+    } catch (e) {
+      this.log(`Stack Exchange search failed for "${q}" on ${site}: ${e.message}`);
+      return [];
+    }
   }
 
   async extract(idea, docs) {
