@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipts — customer research you can check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <h1>Receipts</h1>
+  <p class="lede">Find what your future customers already complain about in public. Every finding comes with a receipt: the exact words and a link. You decide what counts.</p>
+</header>
+
+<main>
+  <section class="panel" id="start">
+    <label for="idea">Your market or idea</label>
+    <textarea id="idea" rows="2" placeholder="e.g. invoicing and late payments for freelance designers"></textarea>
+    <div class="row">
+      <div class="grow">
+        <label for="key">Gemini API key (free tier)</label>
+        <input id="key" type="password" autocomplete="off" placeholder="Stored only in this browser">
+        <p class="hint">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. It is sent only to Google, never to us.</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="run" class="primary">Find customer pains</button>
+      <button id="demo" class="ghost">Open the recorded demo</button>
+    </div>
+  </section>
+
+  <section class="panel hidden" id="progress">
+    <h2>Working</h2>
+    <ol id="log" class="log"></ol>
+  </section>
+
+  <section class="hidden" id="review">
+    <div class="review-head">
+      <h2>Your checkpoint</h2>
+      <p>Keep a theme only if the receipts convince you. <b>Challenge</b> looks for people saying the opposite. Nothing goes into your brief until you decide.</p>
+      <p id="stats" class="stats"></p>
+    </div>
+    <div id="themes" class="themes"></div>
+    <div class="actions sticky">
+      <span id="decided"></span>
+      <button id="write" class="primary" disabled>Write my brief from kept themes</button>
+    </div>
+  </section>
+
+  <section class="panel hidden" id="output">
+    <h2>Your brief</h2>
+    <div id="brief" class="brief"></div>
+    <div class="actions">
+      <button id="copy" class="ghost">Copy as Markdown</button>
+      <button id="download" class="ghost">Download .md</button>
+      <button id="export" class="ghost">Download this run (JSON)</button>
+    </div>
+    <h2>Time saved</h2>
+    <table id="time" class="time"></table>
+    <h2>AI used in this run</h2>
+    <p id="disclosure" class="hint"></p>
+  </section>
+</main>
+
+<footer class="foot">
+  Sources: Hacker News (Algolia API) and Stack Exchange, both free and public. Model: Gemini free tier, called from your browser.
+  <a href="https://github.com/BekdauletBol/receipts">Code and docs</a>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
