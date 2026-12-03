@@ -6,7 +6,7 @@ export const SE_SITES = [
   "stackoverflow", "ux", "pm", "softwareengineering",
 ];
 const MAX_DOCS = 80;
-const DOC_CHARS = 1400;
+const DOC_CHARS = 2400;
 
 export class Agent {
   constructor({ key, model = "gemini-flash-lite-latest", log = () => {} }) {
@@ -49,11 +49,11 @@ export class Agent {
     const out = await this.llm(`You help an early-stage founder research customer pain.
 Founder's idea or market: "${idea}"
 Return JSON: {"audience": "who has this problem, one line",
- "queries": [5 short search phrases (2-5 words) people with this problem would write when complaining or asking for help; plain words, no quotes or operators],
+ "queries": [7 short search phrases of 2-3 words that people with this problem would write when complaining or asking for help; plain words, no quotes or operators],
  "sites": [up to 3 Stack Exchange sites from this list that fit: ${SE_SITES.join(", ")}]}`);
     return {
       audience: String(out.audience || ""),
-      queries: (out.queries || []).map(String).filter(Boolean).slice(0, 6),
+      queries: (out.queries || []).map(String).filter(Boolean).slice(0, 7),
       sites: (out.sites || []).filter((s) => SE_SITES.includes(s)).slice(0, 3),
     };
   }
@@ -78,11 +78,17 @@ Return JSON: {"audience": "who has this problem, one line",
   }
 
   async hn(q, tags, since) {
-    const u = `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(q)}&tags=${tags}` +
+    const base = `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(q)}&tags=${tags}` +
       `&numericFilters=created_at_i>${since}&hitsPerPage=20`;
     try {
-      const data = await (await fetch(u)).json();
-      return (data.hits || []).map((h) => ({
+      const data = await (await fetch(base)).json();
+      let hits = data.hits || [];
+      // Exact matching finds little for longer phrases; then let words be optional, best matches first.
+      if (hits.length < 8) {
+        const loose = await (await fetch(`${base}&optionalWords=${encodeURIComponent(q)}`)).json();
+        hits = [...hits, ...(loose.hits || []).slice(0, 10)];
+      }
+      return hits.map((h) => ({
         source: "Hacker News", url: `https://news.ycombinator.com/item?id=${h.objectID}`,
         title: h.story_title || h.title || "", date: h.created_at?.slice(0, 10) || "",
         text: stripHtml(h.comment_text || [h.title, h.story_text].filter(Boolean).join("\n")),
