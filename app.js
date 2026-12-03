@@ -94,7 +94,7 @@ function renderReview() {
       <div class="meta">${t.single ? "single receipt, weak signal · " : ""}${rs.length} receipts · ${sourceCount(rs)} sources${sellers ? ` (${sellers} from people selling a fix)` : ""} · latest ${esc(latest)} · ${esc(t.who || "")}</div>
       <p class="summary">${esc(t.summary)}</p>
       <ul>${rs.map((r) => `<li><span class="rid">[${r.id}]</span> <q>${esc(r.quote)}</q>
-        <a class="src" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.source)}, ${esc(r.date)}</a>${r.seller ? ` <span class="seller" title="Launch post: the author sells a fix for this pain">seller's voice</span>` : ""}</li>`).join("")}</ul>
+        <a class="src" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.source)}, ${esc(r.date)}</a>${r.seller ? ` <span class="seller" title="Launch post or \u201cI built\u201d comment: the author sells or builds a fix">seller's voice</span>` : ""}</li>`).join("")}</ul>
       <div class="counters"></div>
       <div class="decide">
         <button data-act="keep">Keep</button>
