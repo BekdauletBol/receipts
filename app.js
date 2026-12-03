@@ -31,6 +31,7 @@ $("run").onclick = async () => {
   demo = false;
   agent = new Agent({ key, log });
   run = { idea, model: agent.model, timings: { start: Date.now() }, decisions: {}, counters: {} };
+  window.receiptsRun = run; // inspectable from the console; never holds the key
   $("run").disabled = true;
   show("progress");
   try {
@@ -48,8 +49,8 @@ $("run").onclick = async () => {
     log(`${receipts.length} receipts verified word for word; ${dropped.length} quotes dropped because they were not in the source`);
     log("Grouping receipts into themes");
     const themes = await agent.cluster(idea, receipts);
-    run.themes = themes.strong;
-    run.weak = themes.weak;
+    // Themes backed by one receipt are still shown, marked as single receipts.
+    run.themes = [...themes.strong, ...themes.weak.map((t) => ({ ...t, single: true }))];
     run.timings.review = Date.now();
     syncUsage();
     renderReview();
@@ -89,7 +90,7 @@ function renderReview() {
     card.innerHTML = `
       <span class="stamp">${card.dataset.state === "keep" ? "KEPT" : "REJECTED"}</span>
       <h3>${esc(t.title)}</h3>
-      <div class="meta">${rs.length} receipts · ${sourceCount(rs)} sources · latest ${esc(latest)} · ${esc(t.who || "")}</div>
+      <div class="meta">${t.single ? "single receipt, weak signal · " : ""}${rs.length} receipts · ${sourceCount(rs)} sources · latest ${esc(latest)} · ${esc(t.who || "")}</div>
       <p class="summary">${esc(t.summary)}</p>
       <ul>${rs.map((r) => `<li><span class="rid">[${r.id}]</span> <q>${esc(r.quote)}</q>
         <a class="src" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.source)}, ${esc(r.date)}</a></li>`).join("")}</ul>
