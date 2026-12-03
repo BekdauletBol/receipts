@@ -10,6 +10,10 @@ const MAX_DOCS = 96;
 const FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"];
 const DOC_CHARS = 2400;
 
+// A comment under a launch post is written by a user, not by the seller: only the post itself
+// carries the launch title.
+function launchTitle(doc) { return doc.kind === "comment" ? "" : doc.title; }
+
 export class Agent {
   constructor({ key, model = "gemini-flash-lite-latest", log = () => {} }) {
     this.key = key;
@@ -111,7 +115,7 @@ Return JSON: {"audience": "who has this problem, one line",
         hits = [...hits, ...(loose.hits || []).slice(0, 10)];
       }
       return hits.map((h) => ({
-        source: "Hacker News", url: `https://news.ycombinator.com/item?id=${h.objectID}`,
+        source: "Hacker News", url: `https://news.ycombinator.com/item?id=${h.objectID}`, kind: tags,
         title: h.story_title || h.title || "", date: h.created_at?.slice(0, 10) || "",
         text: stripHtml(h.comment_text || [h.title, h.story_text].filter(Boolean).join("\n")),
       }));
@@ -157,7 +161,7 @@ ${listing}`);
     const { kept, dropped } = verifyPains(all, byId);
     const receipts = kept.map((p, i) => ({
       ...p, id: `r${i + 1}`, url: byId[p.doc].url, source: byId[p.doc].source, date: byId[p.doc].date,
-      seller: sellerVoice(byId[p.doc].title, `${p.quote}\n${byId[p.doc].text.slice(0, 400)}`),
+      seller: sellerVoice(launchTitle(byId[p.doc]), `${p.quote}\n${byId[p.doc].text.slice(0, 400)}`),
     }));
     return { receipts, dropped };
   }
@@ -197,7 +201,7 @@ ${listing}`);
     }
     const { kept } = verifyPains(found, byId);
     // A pitch for a product is not evidence that the problem is solved.
-    const users = kept.filter((c) => !sellerVoice(byId[c.doc].title, `${c.quote}\n${byId[c.doc].text.slice(0, 400)}`));
+    const users = kept.filter((c) => !sellerVoice(launchTitle(byId[c.doc]), `${c.quote}\n${byId[c.doc].text.slice(0, 400)}`));
     return users.slice(0, 6).map((c) => ({ ...c, url: byId[c.doc].url, source: byId[c.doc].source }));
   }
 
@@ -214,10 +218,9 @@ Match the strength of each claim to the quotes: write "often" or "frequently" on
 a quote that says the problem is rare as evidence that it is common. Receipts marked (seller) come from people selling a fix;
 do not rest a sentence on them alone. Put receipt ids only in "cites", not in the sentence text.
 Return JSON: {"brief":[{"text":"one sentence","cites":["r1"]}] (4-8 sentences),
- "interview":[6-8 open questions about past behaviour, in the style of The Mom Test, no leading questions, no pitching],
- "where":[3-5 places these people discuss it, each with the receipt id that shows it, e.g. "Hacker News threads on X (r3)"]}`);
+ "interview":[6-8 open questions about past behaviour, in the style of The Mom Test, no leading questions, no pitching]}`);
     const { kept, removed } = checkCitations(out.brief, ids);
     return { brief: kept, removedSentences: removed.length,
-      interview: (out.interview || []).map(String), where: (out.where || []).map(String) };
+      interview: (out.interview || []).map(String) };
   }
 }
