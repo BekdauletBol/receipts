@@ -149,7 +149,7 @@ async function challenge(card, t, button) {
   try {
     let found = run.counters[t.title];
     if (!found && !demo) {
-      found = await agent.challenge(run.idea, t, run.receipts);
+      found = await agent.challenge(run.idea, t, run.receipts, run.sites, run.docs);
       run.counters[t.title] = found;
       syncUsage();
     }
