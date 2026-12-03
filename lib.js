@@ -77,10 +77,11 @@ export function checkCitations(sentences, allowedIds) {
   return { kept, removed };
 }
 
-// Launch posts ("Show HN", "Launch HN") are written by people selling a fix:
-// the pain may be real, but the witness has a reason to describe it.
-export function sellerVoice(title) {
-  return /^(show|launch) hn\b/i.test(String(title || "").trim());
+// Launch posts ("Show HN", "Launch HN") and "I built ..." comments come from people
+// selling a fix: the pain may be real, but the witness has a reason to describe it.
+const BUILDER = /\b(i|we)\s*(?:'ve|'m|'re| have| am| are)?\s+(built|building|launched|launching)\b/i;
+export function sellerVoice(title, text = "") {
+  return /^(show|launch) hn\b/i.test(String(title || "").trim()) || BUILDER.test(String(text || ""));
 }
 
 export function sourceCount(receipts) {
@@ -122,7 +123,7 @@ export function briefMarkdown({ idea, themes, receiptsById, brief, interview, wh
     lines.push(`### ${t.title}`, "", t.summary, "");
     for (const id of t.receipts) {
       const r = receiptsById[id];
-      lines.push(`- [${id}] "${r.quote}" (${r.source}, ${r.url})${r.seller ? ", from a launch post by someone selling a fix" : ""}`);
+      lines.push(`- [${id}] "${r.quote}" (${r.source}, ${r.url})${r.seller ? ", from someone building or selling a fix" : ""}`);
     }
     lines.push("");
   }
