@@ -14,6 +14,7 @@ $("key").value = store.get("receipts.key");
 $("idea").value = store.get("receipts.idea");
 
 function log(text) {
+  if (run && !demo) (run.log ||= []).push(text); // kept in the export so the demo can replay it
   const li = document.createElement("li");
   li.textContent = text;
   $("log").append(li);
@@ -68,6 +69,10 @@ $("demo").onclick = async () => {
   show("progress");
   $("log").innerHTML = "";
   log(`Recorded run from ${run.recordedAt}: "${run.idea}" (${run.model}). Your decisions below are live; Challenge and the brief replay what the model returned in that run.`);
+  for (const line of run.log || []) {
+    await new Promise((r) => setTimeout(r, 120));
+    log(line);
+  }
   run.decisions = {};
   run.struck = {};
   renderReview();
