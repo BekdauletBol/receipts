@@ -69,3 +69,5 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .foot { max-width: 920px; margin: 0 auto; padding: 0 24px 40px; color: var(--ink2); font-size: 14px; }
 @media (max-width: 640px) { .top h1 { font-size: 52px; } .panel { padding: 20px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.receipt .seller { font: 12px var(--mono); color: var(--ink2); border: 1px solid var(--ink2); padding: 0 5px; border-radius: 3px; white-space: nowrap; }
