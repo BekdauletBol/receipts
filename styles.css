@@ -71,3 +71,6 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 .receipt .seller { font: 12px var(--mono); color: var(--ink2); border: 1px solid var(--ink2); padding: 0 5px; border-radius: 3px; white-space: nowrap; }
+.receipt .strike { font: 500 12px var(--sans); padding: 2px 8px; margin-top: 6px; border-width: 1px; color: var(--ink2); border-color: var(--rule); }
+.receipt .strike[aria-pressed="true"] { color: var(--ink); border-color: var(--ink); }
+.receipt li.struck q { text-decoration: line-through; background: none; color: var(--ink2); }
