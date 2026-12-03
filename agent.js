@@ -1,5 +1,5 @@
 // Network side: free public sources + the free Gemini tier, called from the browser.
-import { stripHtml, verifyPains, cleanThemes, checkCitations, parseJsonLoose, chunk } from "./lib.js";
+import { stripHtml, sellerVoice, verifyPains, cleanThemes, checkCitations, parseJsonLoose, chunk } from "./lib.js";
 
 export const SE_SITES = [
   "webapps", "softwarerecs", "superuser", "freelancing", "money", "workplace",
@@ -135,6 +135,7 @@ ${listing}`);
     const { kept, dropped } = verifyPains(all, byId);
     const receipts = kept.map((p, i) => ({
       ...p, id: `r${i + 1}`, url: byId[p.doc].url, source: byId[p.doc].source, date: byId[p.doc].date,
+      seller: sellerVoice(byId[p.doc].title),
     }));
     return { receipts, dropped };
   }
