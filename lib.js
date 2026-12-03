@@ -89,6 +89,20 @@ export function stripInlineCites(text) {
   return String(text || "").replace(/\s*\[(?:\s*r\d+\s*,?)+\]/g, "").trim();
 }
 
+// The threads the kept receipts came from, busiest first: where to find these people.
+export function wherePeopleTalk(receipts, sources, limit = 5) {
+  const titleOf = Object.fromEntries((sources || []).map((s) => [s.url, s.title]));
+  const groups = new Map();
+  for (const r of receipts) {
+    const title = titleOf[r.url] || r.url;
+    const key = `${r.source}|${title}`;
+    const g = groups.get(key) || { source: r.source, title, url: r.url, ids: [] };
+    g.ids.push(r.id);
+    groups.set(key, g);
+  }
+  return [...groups.values()].sort((a, b) => b.ids.length - a.ids.length).slice(0, limit);
+}
+
 export function sourceCount(receipts) {
   return new Set(receipts.map((r) => r.url)).size;
 }
