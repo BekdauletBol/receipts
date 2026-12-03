@@ -30,7 +30,7 @@ $("run").onclick = async () => {
   store.set("receipts.idea", idea);
   demo = false;
   agent = new Agent({ key, log });
-  run = { idea, model: agent.model, timings: { start: Date.now() }, decisions: {}, counters: {} };
+  run = { idea, model: agent.model, timings: { start: Date.now() }, decisions: {}, counters: {}, struck: {} };
   window.receiptsRun = run; // inspectable from the console; never holds the key
   $("run").disabled = true;
   show("progress");
@@ -69,8 +69,11 @@ $("demo").onclick = async () => {
   $("log").innerHTML = "";
   log(`Recorded run from ${run.recordedAt}: "${run.idea}" (${run.model}). Your decisions below are live; Challenge and the brief replay what the model returned in that run.`);
   run.decisions = {};
+  run.struck = {};
   renderReview();
 };
+
+function struckCount() { return Object.values(run.struck || {}).filter(Boolean).length; }
 
 function syncUsage() { if (agent) { run.calls = agent.calls; run.tokens = agent.tokens; } }
 
@@ -93,8 +96,9 @@ function renderReview() {
       <h3>${esc(t.title)}</h3>
       <div class="meta">${t.single ? "single receipt, weak signal · " : ""}${rs.length} receipts · ${sourceCount(rs)} sources${sellers ? ` (${sellers} from people selling a fix)` : ""} · latest ${esc(latest)} · ${esc(t.who || "")}</div>
       <p class="summary">${esc(t.summary)}</p>
-      <ul>${rs.map((r) => `<li><span class="rid">[${r.id}]</span> <q>${esc(r.quote)}</q>
-        <a class="src" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.source)}, ${esc(r.date)}</a>${r.seller ? ` <span class="seller" title="Launch post or \u201cI built\u201d comment: the author sells or builds a fix">seller's voice</span>` : ""}</li>`).join("")}</ul>
+      <ul>${rs.map((r) => `<li data-rid="${r.id}" class="${run.struck[r.id] ? "struck" : ""}"><span class="rid">[${r.id}]</span> <q>${esc(r.quote)}</q>
+        <a class="src" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.source)}, ${esc(r.date)}</a>${r.seller ? ` <span class="seller" title="Launch post or \u201cI built\u201d comment: the author sells or builds a fix">seller's voice</span>` : ""}
+        <button class="strike" aria-pressed="${!!run.struck[r.id]}">Doesn't support this</button></li>`).join("")}</ul>
       <div class="counters"></div>
       <div class="decide">
         <button data-act="keep">Keep</button>
@@ -104,6 +108,15 @@ function renderReview() {
     card.querySelector("[data-act=keep]").onclick = () => decide(card, t, "keep");
     card.querySelector("[data-act=reject]").onclick = () => decide(card, t, "reject");
     card.querySelector("[data-act=challenge]").onclick = (ev) => challenge(card, t, ev.target);
+    // Strike a receipt that does not back its theme; struck receipts never reach the brief.
+    for (const li of card.querySelectorAll("li[data-rid]")) {
+      li.querySelector(".strike").onclick = (ev) => {
+        const id = li.dataset.rid;
+        run.struck[id] = !run.struck[id];
+        li.classList.toggle("struck", run.struck[id]);
+        ev.target.setAttribute("aria-pressed", String(run.struck[id]));
+      };
+    }
     $("themes").append(card);
     if (run.counters[t.title] && !demo) renderCounter(card, run.counters[t.title]);
   }
@@ -153,7 +166,9 @@ function renderCounter(card, found, error) {
 }
 
 $("write").onclick = async () => {
-  const kept = run.themes.filter((t) => run.decisions[t.title] === "keep");
+  const kept = run.themes.filter((t) => run.decisions[t.title] === "keep")
+    .map((t) => ({ ...t, receipts: t.receipts.filter((id) => !run.struck[id]) }))
+    .filter((t) => t.receipts.length);
   run.timings.decided = Date.now();
   $("write").disabled = true;
   $("write").textContent = "Writing…";
@@ -183,6 +198,7 @@ function renderOutput(kept) {
     <ul>${brief.map((s) => `<li>${esc(s.text)} ${s.cites.map((c) =>
       `<a class="cite" href="${esc(receiptsById[c].url)}" target="_blank" rel="noopener">${c}</a>`).join(" ")}</li>`).join("")}</ul>
     ${run.removedSentences ? `<p class="hint">${run.removedSentences} sentence(s) without a kept receipt were removed.</p>` : ""}
+    ${struckCount() ? `<p class="hint">${struckCount()} receipt(s) you struck were left out.</p>` : ""}
     <h3>Interview script</h3><ol>${(run.interview || []).map((q) => `<li>${esc(q)}</li>`).join("")}</ol>
     <h3>Where these people talk</h3><ul>${(run.where || []).map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`;
   const t = run.timings;
