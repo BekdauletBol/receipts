@@ -5,7 +5,7 @@ export const SE_SITES = [
   "webapps", "softwarerecs", "superuser", "freelancing", "money", "workplace",
   "stackoverflow", "ux", "pm", "softwareengineering",
 ];
-const MAX_DOCS = 80;
+const MAX_DOCS = 96;
 const DOC_CHARS = 2400;
 
 export class Agent {
@@ -68,10 +68,15 @@ Return JSON: {"audience": "who has this problem, one line",
       for (const site of sites) jobs.push(this.stackExchange(q, site, since));
     }
     const docs = new Map();
-    for (const found of await Promise.all(jobs)) {
-      for (const d of found) {
+    const results = await Promise.all(jobs);
+    // Take the best hit of every search first, then the second, and so on,
+    // so the reading cap does not cut off the later searches entirely.
+    const depth = Math.max(0, ...results.map((r) => r.length));
+    for (let rank = 0; rank < depth; rank++) {
+      for (const found of results) {
+        const d = found[rank];
         // Posts that moderators killed are mostly spam; leave them out.
-        if (d.title === "[dead]" || d.text.startsWith("[dead]")) continue;
+        if (!d || d.title === "[dead]" || d.text.startsWith("[dead]")) continue;
         if (d.text.length >= 80 && !docs.has(d.url)) docs.set(d.url, { ...d, text: d.text.slice(0, DOC_CHARS) });
       }
     }
