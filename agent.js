@@ -49,7 +49,7 @@ export class Agent {
     const out = await this.llm(`You help an early-stage founder research customer pain.
 Founder's idea or market: "${idea}"
 Return JSON: {"audience": "who has this problem, one line",
- "queries": [7 short search phrases of 2-3 words that people with this problem would write when complaining or asking for help; plain words, no quotes or operators],
+ "queries": [7 short search phrases of 2-3 words that people with this problem would write when complaining or asking for help; plain words, no quotes or operators; phrase them as the problem, not as a product search (avoid words like tool, app, software, platform)],
  "sites": [up to 3 Stack Exchange sites from this list that fit: ${SE_SITES.join(", ")}]}`);
     return {
       audience: String(out.audience || ""),
