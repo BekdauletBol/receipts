@@ -71,7 +71,7 @@ export function checkCitations(sentences, allowedIds) {
   const removed = [];
   for (const s of sentences || []) {
     const cites = (s.cites || []).filter((c) => allowed.has(c));
-    if (cites.length) kept.push({ text: s.text, cites });
+    if (cites.length) kept.push({ text: stripInlineCites(s.text), cites });
     else removed.push(s);
   }
   return { kept, removed };
@@ -82,6 +82,11 @@ export function checkCitations(sentences, allowedIds) {
 const BUILDER = /\b(i|we)\s*(?:'ve|'m|'re| have| am| are)?\s+(built|building|launched|launching)\b/i;
 export function sellerVoice(title, text = "") {
   return /^(show|launch) hn\b/i.test(String(title || "").trim()) || BUILDER.test(String(text || ""));
+}
+
+// The model sometimes repeats its citations inside the sentence ("... [r1, r2]").
+export function stripInlineCites(text) {
+  return String(text || "").replace(/\s*\[(?:\s*r\d+\s*,?)+\]/g, "").trim();
 }
 
 export function sourceCount(receipts) {
