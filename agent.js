@@ -6,31 +6,46 @@ export const SE_SITES = [
   "stackoverflow", "ux", "pm", "softwareengineering",
 ];
 const MAX_DOCS = 96;
+// Each free model has its own daily quota; when one runs out, the next one takes over.
+const FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"];
 const DOC_CHARS = 2400;
 
 export class Agent {
   constructor({ key, model = "gemini-flash-lite-latest", log = () => {} }) {
     this.key = key;
     this.model = model;
+    this.modelsUsed = new Set([model]);
     this.log = log;
     this.calls = 0;
     this.tokens = 0;
   }
 
   async llm(prompt) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent`;
     const body = {
       contents: [{ role: "user", parts: [{ text: prompt }] }],
       generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
     };
     for (let attempt = 0; attempt < 4; attempt++) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": this.key },
         body: JSON.stringify(body),
       });
       if (res.status === 429 || res.status >= 500) {
-        const wait = 15 * (attempt + 1);
+        const err = await res.json().catch(() => ({}));
+        const quota = JSON.stringify(err);
+        // A daily quota will not recover by waiting a minute: move to the next free model, or stop and say so.
+        if (res.status === 429 && /PerDay|per day/i.test(quota)) {
+          const next = FALLBACK_MODELS[FALLBACK_MODELS.indexOf(this.model) + 1];
+          if (!next) throw new Error("this Gemini key has used its free quota for today. Try again tomorrow, use another free key, or open the recorded demo");
+          this.log(`The free daily quota for ${this.model} is used up; switching to ${next}`);
+          this.model = next;
+          this.modelsUsed.add(next);
+          return this.llm(prompt);
+        }
+        const hinted = Number((quota.match(/"retryDelay":"(\d+)/) || [])[1]);
+        const wait = Math.min(90, hinted ? hinted + 2 : 15 * (attempt + 1));
         this.log(`Gemini is busy (HTTP ${res.status}); waiting ${wait} s, then retrying`);
         await new Promise((r) => setTimeout(r, wait * 1000));
         continue;
