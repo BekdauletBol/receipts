@@ -83,6 +83,7 @@ function renderReview() {
   for (const t of run.themes) {
     const rs = t.receipts.map(receiptById);
     const latest = rs.map((r) => r.date).sort().at(-1) || "";
+    const sellers = rs.filter((r) => r.seller).length;
     const card = document.createElement("article");
     card.className = "receipt";
     card.dataset.title = t.title;
@@ -90,10 +91,10 @@ function renderReview() {
     card.innerHTML = `
       <span class="stamp">${card.dataset.state === "keep" ? "KEPT" : "REJECTED"}</span>
       <h3>${esc(t.title)}</h3>
-      <div class="meta">${t.single ? "single receipt, weak signal · " : ""}${rs.length} receipts · ${sourceCount(rs)} sources · latest ${esc(latest)} · ${esc(t.who || "")}</div>
+      <div class="meta">${t.single ? "single receipt, weak signal · " : ""}${rs.length} receipts · ${sourceCount(rs)} sources${sellers ? ` (${sellers} from people selling a fix)` : ""} · latest ${esc(latest)} · ${esc(t.who || "")}</div>
       <p class="summary">${esc(t.summary)}</p>
       <ul>${rs.map((r) => `<li><span class="rid">[${r.id}]</span> <q>${esc(r.quote)}</q>
-        <a class="src" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.source)}, ${esc(r.date)}</a></li>`).join("")}</ul>
+        <a class="src" href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.source)}, ${esc(r.date)}</a>${r.seller ? ` <span class="seller" title="Launch post: the author sells a fix for this pain">seller's voice</span>` : ""}</li>`).join("")}</ul>
       <div class="counters"></div>
       <div class="decide">
         <button data-act="keep">Keep</button>
