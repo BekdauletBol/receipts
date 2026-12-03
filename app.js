@@ -1,5 +1,5 @@
 import { Agent } from "./agent.js";
-import { briefMarkdown, manualEstimateMinutes, sourceCount, BASELINE } from "./lib.js";
+import { briefMarkdown, manualEstimateMinutes, sourceCount, wherePeopleTalk, BASELINE } from "./lib.js";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -197,15 +197,19 @@ function renderOutput(kept) {
   const keptIds = new Set(kept.flatMap((t) => t.receipts));
   const brief = (run.brief || []).filter((s) => s.cites.some((c) => keptIds.has(c)));
   const receiptsById = Object.fromEntries(run.receipts.map((r) => [r.id, r]));
-  run.markdown = briefMarkdown({ idea: run.idea, themes: kept, receiptsById, brief,
-    interview: run.interview || [], where: run.where || [] });
+  const where = wherePeopleTalk(kept.flatMap((t) => t.receipts).map((id) => receiptsById[id]), run.sources);
+  run.markdown = briefMarkdown({ idea: run.idea, themes: kept, receiptsById, brief, interview: run.interview || [],
+    where: where.map((w) => `${w.source}: "${w.title}" (${w.ids.length} receipts: ${w.ids.join(", ")}) ${w.url}`) });
   $("brief").innerHTML = `
     <ul>${brief.map((s) => `<li>${esc(s.text)} ${s.cites.map((c) =>
       `<a class="cite" href="${esc(receiptsById[c].url)}" target="_blank" rel="noopener">${c}</a>`).join(" ")}</li>`).join("")}</ul>
     ${run.removedSentences ? `<p class="hint">${run.removedSentences} sentence(s) without a kept receipt were removed.</p>` : ""}
     ${struckCount() ? `<p class="hint">${struckCount()} receipt(s) you struck were left out.</p>` : ""}
     <h3>Interview script</h3><ol>${(run.interview || []).map((q) => `<li>${esc(q)}</li>`).join("")}</ol>
-    <h3>Where these people talk</h3><ul>${(run.where || []).map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`;
+    <h3>Where these people talk</h3>
+    <p class="hint">The threads your kept receipts came from, busiest first.</p>
+    <ul>${where.map((w) => `<li><a href="${esc(w.url)}" target="_blank" rel="noopener">${esc(w.title)}</a>
+      <span class="hint">${esc(w.source)} · ${w.ids.length} receipt${w.ids.length > 1 ? "s" : ""}</span></li>`).join("")}</ul>`;
   const t = run.timings;
   const agentMs = (t.review - t.start) + (demo ? (run.recordedWriteMs || 0) : (t.done - t.decided));
   const reviewMs = demo ? null : t.decided - t.review;
